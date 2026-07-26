@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz ICE NUGETS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-1:#050b12;
+    --bg-2:#0a1a26;
+    --ice:#5fe3ff;
+    --ice-dim:#2a5f70;
+    --gold:#ffcf4d;
+    --red:#ff5a6e;
+    --white:#eefaff;
+    --line:rgba(95,227,255,.15);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:'Inter',sans-serif;
+    background:
+      radial-gradient(circle at 20% -10%, rgba(95,227,255,.12), transparent 45%),
+      radial-gradient(circle at 100% 110%, rgba(255,207,77,.08), transparent 40%),
+      linear-gradient(180deg, var(--bg-1), var(--bg-2));
+    color:var(--white);
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    overflow-x:hidden;
+  }
+  .field-lines{
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    background-image:
+      linear-gradient(90deg, var(--line) 1px, transparent 1px),
+      linear-gradient(0deg, var(--line) 1px, transparent 1px);
+    background-size:60px 60px;
+    opacity:.35;
+    mask-image:radial-gradient(circle at center, black, transparent 75%);
+  }
+  .app{
+    position:relative;
+    width:100%;
+    max-width:560px;
+  }
+  .brand{
+    text-align:center;
+    margin-bottom:22px;
+  }
+  .brand .tag{
+    font-size:11px;
+    letter-spacing:4px;
+    color:var(--ice);
+    opacity:.8;
+    text-transform:uppercase;
+  }
+  .brand h1{
+    font-family:'Anton',sans-serif;
+    font-size:clamp(32px,7vw,48px);
+    letter-spacing:2px;
+    line-height:1;
+    margin-top:6px;
+    background:linear-gradient(180deg, var(--white), var(--ice) 120%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    text-shadow:0 0 30px rgba(95,227,255,.25);
+  }
+
+  .card{
+    background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.015));
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:28px 24px 24px;
+    backdrop-filter:blur(6px);
+    box-shadow:0 20px 60px -20px rgba(0,0,0,.6);
+  }
+
+  .progress-row{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin-bottom:22px;
+  }
+  .progress-track{
+    flex:1;
+    height:6px;
+    border-radius:99px;
+    background:rgba(255,255,255,.08);
+    overflow:hidden;
+  }
+  .progress-fill{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg, var(--ice-dim), var(--ice));
+    border-radius:99px;
+    transition:width .4s ease;
+  }
+  .progress-count{
+    font-family:'Anton',sans-serif;
+    font-size:14px;
+    letter-spacing:1px;
+    color:var(--ice);
+    white-space:nowrap;
+  }
+
+  .question{
+    font-size:20px;
+    font-weight:800;
+    line-height:1.35;
+    margin-bottom:20px;
+    min-height:56px;
+  }
+
+  .options{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  .opt{
+    text-align:left;
+    display:flex;
+    align-items:center;
+    gap:12px;
+    background:rgba(255,255,255,.03);
+    border:1px solid var(--line);
+    color:var(--white);
+    font-family:'Inter',sans-serif;
+    font-size:15px;
+    font-weight:600;
+    padding:14px 16px;
+    border-radius:12px;
+    cursor:pointer;
+    transition:transform .12s ease, background .2s ease, border-color .2s ease;
+  }
+  .opt:hover:not(:disabled){
+    transform:translateY(-1px);
+    border-color:var(--ice);
+    background:rgba(95,227,255,.06);
+  }
+  .opt:disabled{cursor:default;}
+  .opt .letter{
+    flex:0 0 auto;
+    width:26px;
+    height:26px;
+    border-radius:8px;
+    background:rgba(255,255,255,.06);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'Anton',sans-serif;
+    font-size:13px;
+    color:var(--ice);
+  }
+  .opt.correct{
+    border-color:var(--gold);
+    background:rgba(255,207,77,.12);
+  }
+  .opt.correct .letter{ background:var(--gold); color:#1a1400; }
+  .opt.wrong{
+    border-color:var(--red);
+    background:rgba(255,90,110,.10);
+  }
+  .opt.wrong .letter{ background:var(--red); color:#2a0006; }
+
+  .next-btn{
+    margin-top:20px;
+    width:100%;
+    padding:14px;
+    border:none;
+    border-radius:12px;
+    font-family:'Anton',sans-serif;
+    letter-spacing:1px;
+    font-size:16px;
+    color:#04121a;
+    background:linear-gradient(90deg, var(--ice), var(--gold));
+    cursor:pointer;
+    opacity:0;
+    transform:translateY(6px);
+    pointer-events:none;
+    transition:opacity .25s ease, transform .25s ease;
+  }
+  .next-btn.show{
+    opacity:1;
+    transform:translateY(0);
+    pointer-events:auto;
+  }
+
+  /* Result screen */
+  .result{
+    text-align:center;
+  }
+  .result .score-big{
+    font-family:'Anton',sans-serif;
+    font-size:72px;
+    line-height:1;
+    background:linear-gradient(180deg, var(--white), var(--ice));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    margin:8px 0 4px;
+  }
+  .result .score-label{
+    font-size:13px;
+    letter-spacing:3px;
+    text-transform:uppercase;
+    color:var(--ice);
+    opacity:.85;
+  }
+  .result .msg{
+    margin:18px 0 24px;
+    font-size:16px;
+    color:var(--white);
+    opacity:.9;
+    line-height:1.5;
+  }
+  .restart{
+    width:100%;
+    padding:14px;
+    border:none;
+    border-radius:12px;
+    font-family:'Anton',sans-serif;
+    letter-spacing:1px;
+    font-size:15px;
+    color:var(--ice);
+    background:transparent;
+    border:1px solid var(--ice-dim);
+    cursor:pointer;
+    transition:border-color .2s ease, background .2s ease;
+  }
+  .restart:hover{ border-color:var(--ice); background:rgba(95,227,255,.06); }
+
+  .hidden{display:none;}
+
+  footer.credit{
+    text-align:center;
+    margin-top:16px;
+    font-size:11px;
+    letter-spacing:2px;
+    color:var(--ice-dim);
+    text-transform:uppercase;
+  }
+</style>
+</head>
+<body>
+<div class="field-lines"></div>
+
+<div class="app">
+  <div class="brand">
+    <div class="tag">Pro Clubs · Base de Testes</div>
+    <h1>ICE NUGETS</h1>
+  </div>
+
+  <div class="card">
+
+    <div id="quiz-screen">
+      <div class="progress-row">
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-count" id="progressCount">1 / 15</div>
+      </div>
+
+      <div class="question" id="questionText"></div>
+      <div class="options" id="optionsList"></div>
+
+      <button class="next-btn" id="nextBtn">Próxima →</button>
+    </div>
+
+    <div id="result-screen" class="result hidden">
+      <div class="score-label">Resultado final</div>
+      <div class="score-big" id="finalScore">0/15</div>
+      <div class="msg" id="finalMsg"></div>
+      <button class="restart" id="restartBtn">Jogar de novo</button>
+    </div>
+
+  </div>
+
+  <footer class="credit">ICE NUGETS · Rua Beltera</footer>
+</div>
+
+<script>
+const QUESTIONS = [
+  { q: "Qual é o nome do Pro Clubs?", options: ["Elite FC","Corinthians FC","ICE NUGETS","Favela FC"], correct: 2 },
+  { q: "Quem é o dono do ICE NUGETS?", options: ["João","Dono","Pedro","Lucas"], correct: 1 },
+  { q: "Quem é a dona do ICE NUGETS?", options: ["Ana","Maria","Dona","Júlia"], correct: 2 },
+  { q: "Em qual modo do EA Sports FC cada jogador controla apenas um atleta?", options: ["Ultimate Team","Pro Clubs","Carreira","VOLTA"], correct: 1 },
+  { q: "Quantos jogadores um time pode ter em campo?", options: ["7","9","11","13"], correct: 2 },
+  { q: "Qual clube é conhecido como Timão?", options: ["Flamengo","Santos","Corinthians","Cruzeiro"], correct: 2 },
+  { q: "Em que ano o Corinthians foi fundado?", options: ["1908","1910","1912","1922"], correct: 1 },
+  { q: "Qual é o estádio do Corinthians?", options: ["Morumbi","Allianz Parque","Vila Belmiro","Neo Química Arena"], correct: 3 },
+  { q: "Qual modo do EA Sports FC usa cartas de jogadores?", options: ["Carreira","Pro Clubs","Ultimate Team","VOLTA"], correct: 2 },
+  { q: "Qual posição tem a missão de defender o gol?", options: ["Atacante","Meia","Zagueiro","Goleiro"], correct: 3 },
+  { q: "O que é mais importante para vencer no Pro Clubs?", options: ["Jogar sozinho","Driblar o jogo inteiro","Chutar de qualquer lugar","Trabalho em equipe"], correct: 3 },
+  { q: "Qual apelido é mais conhecido do Corinthians?", options: ["Galo","Raposa","Leão","Timão"], correct: 3 },
+  { q: "Em qual rua fica a base do ICE NUGETS?", options: ["Rua Palmeiras","Avenida Brasil","Rua das Flores","Rua Beltera"], correct: 3 },
+  { q: "Qual rua todo membro do ICE NUGETS deve conhecer?", options: ["Rua Central","Rua XV","Rua Beltera","Rua A"], correct: 2 },
+  { q: "Para finalizar, qual é a resposta que representa o ICE NUGETS?", options: ["Neo Química Arena","Ultimate Team","Corinthians","Rua Beltera"], correct: 3 },
+];
+
+const LETTERS = ["A","B","C","D"];
+
+let current = 0;
+let score = 0;
+let locked = false;
+
+const quizScreen = document.getElementById('quiz-screen');
+const resultScreen = document.getElementById('result-screen');
+const questionText = document.getElementById('questionText');
+const optionsList = document.getElementById('optionsList');
+const progressFill = document.getElementById('progressFill');
+const progressCount = document.getElementById('progressCount');
+const nextBtn = document.getElementById('nextBtn');
+const finalScore = document.getElementById('finalScore');
+const finalMsg = document.getElementById('finalMsg');
+const restartBtn = document.getElementById('restartBtn');
+
+function renderQuestion(){
+  locked = false;
+  nextBtn.classList.remove('show');
+  const item = QUESTIONS[current];
+  questionText.textContent = item.q;
+  progressCount.textContent = `${current+1} / ${QUESTIONS.length}`;
+  progressFill.style.width = `${(current/QUESTIONS.length)*100}%`;
+
+  optionsList.innerHTML = '';
+  item.options.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.innerHTML = `<span class="letter">${LETTERS[idx]}</span><span>${opt}</span>`;
+    btn.addEventListener('click', () => selectAnswer(idx, btn));
+    optionsList.appendChild(btn);
+  });
+}
+
+function selectAnswer(idx, btn){
+  if(locked) return;
+  locked = true;
+  const item = QUESTIONS[current];
+  const allBtns = optionsList.querySelectorAll('.opt');
+  allBtns.forEach(b => b.disabled = true);
+
+  if(idx === item.correct){
+    score++;
+    btn.classList.add('correct');
+  } else {
+    btn.classList.add('wrong');
+    allBtns[item.correct].classList.add('correct');
+  }
+
+  progressFill.style.width = `${((current+1)/QUESTIONS.length)*100}%`;
+  nextBtn.textContent = current === QUESTIONS.length - 1 ? 'Ver resultado →' : 'Próxima →';
+  nextBtn.classList.add('show');
+}
+
+nextBtn.addEventListener('click', () => {
+  current++;
+  if(current < QUESTIONS.length){
+    renderQuestion();
+  } else {
+    showResult();
+  }
+});
+
+function showResult(){
+  quizScreen.classList.add('hidden');
+  resultScreen.classList.remove('hidden');
+  finalScore.textContent = `${score}/${QUESTIONS.length}`;
+
+  let msg;
+  if(score === QUESTIONS.length){
+    msg = "Perfeito! Você conhece o ICE NUGETS de cor e salteado. Bem-vindo à Rua Beltera.";
+  } else if(score >= QUESTIONS.length * 0.7){
+    msg = "Mandou bem! Já dá pra dizer que você veste a camisa do ICE NUGETS.";
+  } else if(score >= QUESTIONS.length * 0.4){
+    msg = "Você conhece o básico, mas precisa treinar mais antes da próxima Champions do Pro Clubs.";
+  } else {
+    msg = "Hora de rever os fundamentos... começa pela Rua Beltera.";
+  }
+  finalMsg.textContent = msg;
+}
+
+restartBtn.addEventListener('click', () => {
+  current = 0;
+  score = 0;
+  resultScreen.classList.add('hidden');
+  quizScreen.classList.remove('hidden');
+  renderQuestion();
+});
+
+renderQuestion();
+</script>
+</body>
+</html>
